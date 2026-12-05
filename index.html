@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Forma in the browser — a concept demo" data-ko="브라우저 속 Forma — 개념 데모">Forma in the browser — a concept demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.4/build/index.module.js",
+    "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js"
+  }
+}
+</script>
+<style>
+  :root {
+    --ink: #111111;
+    --muted: #555555;
+    --faint: #888888;
+    --line: #dddddd;
+    --soft: #f6f6f6;
+    --bg: #ffffff;
+    --green: #177245;
+    --green-bg: #e2f2e8;
+    --red: #b3261e;
+    --red-bg: #fbe4e2;
+    --amber: #8a6100;
+    --amber-bg: #fdf3d7;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  html[lang="ko"] body {
+    font-family: "Gowun Batang", Georgia, serif;
+  }
+  h1, h2, h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.25;
+    margin: 0 0 12px 0;
+    font-weight: 700;
+  }
+  html[lang="ko"] h1, html[lang="ko"] h2, html[lang="ko"] h3 {
+    font-family: "Gowun Batang", Georgia, serif;
+  }
+  h1 { font-size: 40px; }
+  h2 { font-size: 26px; margin-top: 0; }
+  h3 { font-size: 18px; }
+  p { margin: 0 0 14px 0; }
+  a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { color: #000; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; color: var(--muted); }
+  /* header */
+  header.site { padding: 30px 0 10px 0; }
+  .badge {
+    display: inline-block;
+    border: 1px solid var(--ink);
+    padding: 4px 10px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    margin-bottom: 18px;
+  }
+  .subtitle { font-size: 18px; color: var(--muted); margin: 0 0 6px 0; }
+  .lang-row { display: flex; justify-content: flex-end; padding-top: 14px; }
+  .lang-btn {
+    border: 1px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .lang-btn:hover { background: #eee; }
+  /* nav */
+  nav.site {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  nav.site .wrap { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 10px; padding-bottom: 10px; }
+  nav.site a { text-decoration: none; font-size: 15px; }
+  nav.site a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  /* sections */
+  section { padding: 38px 0; border-bottom: 1px solid #eeeeee; }
+  section:last-of-type { border-bottom: none; }
+  .kicker { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
+  /* table */
+  table.compare { width: 100%; border-collapse: collapse; margin: 18px 0 8px 0; font-size: 15px; }
+  table.compare th, table.compare td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.compare th { font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  table.compare td.num, table.compare th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.compare tr:last-child td { border-bottom: 1px solid var(--ink); }
+  /* token bars */
+  .bars { margin: 22px 0 6px 0; }
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 100px; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 15px; }
+  .bar-row .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-track { background: var(--soft); height: 20px; }
+  .bar { height: 20px; background: var(--ink); }
+  .bar.forma { background: #777777; }
+  /* lab layout */
+  .lab { display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .lab { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
+  #viewer {
+    position: relative;
+    height: 430px;
+    border: 1px solid var(--line);
+    background: #fafafa;
+    overflow: hidden;
+  }
+  #viewer canvas { display: block; }
+  .viewer-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 13px;
+    color: var(--muted);
+    padding-top: 8px;
+  }
+  #webgl-error {
+    display: none;
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+    background: #fafafa;
+    color: var(--muted);
+  }
+  .btn {
+    border: 1px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 0 8px 8px 0;
+  }
+  .btn:hover { background: #eee; }
+  .btn.active { background: var(--ink); color: #fff; }
+  .btn.active:hover { background: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #333; }
+  #pipe {
+    width: 100%;
+    min-height: 148px;
+    font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    resize: vertical;
+    background: #fff;
+    color: var(--ink);
+  }
+  #pipe-error {
+    display: none;
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 14px; margin-bottom: 4px; }
+  .field label output { float: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--ink); }
+  #sliders { border: 1px solid var(--line); padding: 14px 14px 4px 14px; margin-top: 14px; background: var(--soft); }
+  /* lint */
+  .lint-item { border: 1px solid var(--line); padding: 12px 14px; margin-bottom: 12px; }
+  .lint-item h3 { margin-bottom: 6px; }
+  .pill {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    vertical-align: middle;
+  }
+  .pill.pass { background: var(--green-bg); color: var(--green); }
+  .pill.fail { background: var(--red-bg); color: var(--red); }
+  .pill.warn { background: var(--amber-bg); color: var(--amber); }
+  .pill.info { background: #eeeeee; color: #444444; }
+  .lint-line { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px; }
+  .lint-line:last-child { border-bottom: none; }
+  .lint-line .v { font-variant-numeric: tabular-nums; text-align: right; }
+  .fail-text { color: var(--red); font-weight: 700; }
+  .ok-text { color: var(--green); font-weight: 700; }
+  /* two columns */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  ul.tight { margin: 0; padding-left: 20px; }
+  ul.tight li { margin-bottom: 8px; }
+  footer.site { padding: 26px 0 40px 0; }
+  #to-top {
+    display: none;
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    border: 1px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    z-index: 20;
+  }
+  #to-top.show { display: block; }
+  #to-top:hover { background: #eee; }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="lang-row">
+      <button id="lang-toggle" class="lang-btn" type="button" aria-pressed="false">한국어</button>
+    </div>
+    <span class="badge" data-en="Simulation — not the real Forma engine. A concept demo of the idea." data-ko="시뮬레이션 — 실제 Forma 엔진이 아닙니다. 아이디어를 보여주는 개념 데모입니다.">Simulation — not the real Forma engine. A concept demo of the idea.</span>
+    <h1 data-en="Forma, in your browser" data-ko="브라우저에서 만나는 Forma">Forma, in your browser</h1>
+    <p class="subtitle" data-en="An agent-first 3D modeling engine — assembled from blocks, checked by the machine." data-ko="에이전트 우선 3D 모델링 엔진 — 블록으로 조립하고, 기계가 검사합니다.">An agent-first 3D modeling engine — assembled from blocks, checked by the machine.</p>
+  </div>
+</header>
+<nav class="site">
+  <div class="wrap">
+    <a href="#idea" data-en="The idea" data-ko="아이디어">The idea</a>
+    <a href="#assembler" data-en="3D assembler" data-ko="3D 어셈블러">3D assembler</a>
+    <a href="#lint" data-en="Lint" data-ko="검사">Lint</a>
+    <a href="#about" data-en="What this is · isn't" data-ko="이 데모에 대해">What this is · isn't</a>
+  </div>
+</nav>
+<main>
+<section id="idea">
+  <div class="wrap">
+    <div class="kicker" data-en="Section 1" data-ko="섹션 1">Section 1</div>
+    <h2 data-en="The idea in 30 seconds" data-ko="30초 만에 보는 아이디어">The idea in 30 seconds</h2>
+    <p data-en="Ask an AI for a 3D model through Blender and it breaks about one time in five — after installing 953 MB and hand-editing coordinate scripts while the token meter runs. Forma replaces that stack with a ~1.7 MB engine that speaks a small pipe language: assemble a part from blocks — box, bevel, cut — and the engine checks overlap and wall thickness itself. Fewer tokens, fewer failures." data-ko="블렌더로 AI에게 3D 모델을 시키면 다섯 번에 한 번은 깨집니다. 953MB를 깔고 좌표 스크립트를 손으로 고치는 동안 토큰만 타죠. Forma는 그 스택을 약 1.7MB 엔진으로 바꿉니다. box, bevel, cut 같은 작은 파이프 언어로 블록을 조립하면, 엔진이 겹침과 벽 두께를 스스로 검사합니다. 토큰도 덜 쓰고, 실패도 줄어듭니다.">Ask an AI for a 3D model through Blender and it breaks about one time in five — after installing 953 MB and hand-editing coordinate scripts while the token meter runs. Forma replaces that stack with a ~1.7 MB engine that speaks a small pipe language: assemble a part from blocks — box, bevel, cut — and the engine checks overlap and wall thickness itself. Fewer tokens, fewer failures.</p>
+    <table class="compare">
+      <caption class="small" style="text-align:left; caption-side:top; padding-bottom:6px;" data-en="Blender 5.3 (bpy) vs Forma — as claimed in the project's README (read Dec 5, 2026)" data-ko="Blender 5.3(bpy) 대 Forma — 프로젝트 README의 주장 (2026-12-05 확인)">Blender 5.3 (bpy) vs Forma — as claimed in the project's README (read Dec 5, 2026)</caption>
+      <thead>
+        <tr>
+          <th data-en="Metric" data-ko="항목">Metric</th>
+          <th class="num" data-en="Blender 5.3 (bpy)" data-ko="Blender 5.3(bpy)">Blender 5.3 (bpy)</th>
+          <th class="num">Forma</th>
+          <th class="num" data-en="Improvement" data-ko="개선">Improvement</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td data-en="Cold-start eval + GLB export" data-ko="콜드스타트 평가 + GLB 내보내기">Cold-start eval + GLB export</td><td class="num">1,306.8 ms</td><td class="num">15.3 ms</td><td class="num" data-en="~77–89× faster" data-ko="약 77–89배 빠름">~77–89× faster</td></tr>
+        <tr><td data-en="Completion tokens (12-model avg)" data-ko="완성 토큰 (12개 모델 평균)">Completion tokens (12-model avg)</td><td class="num">294,661</td><td class="num">84,551</td><td class="num" data-en="3.49× fewer (up to 15.5×)" data-ko="3.49배 적음 (최대 15.5배)">3.49× fewer (up to 15.5×)</td></tr>
+        <tr><td data-en="Pass rate (12 models / 9 labs)" data-ko="성공률 (12개 모델 / 9개 랩)">Pass rate (12 models / 9 labs)</td><td class="num">79.1%</td><td class="num">95.5–100%</td><td class="num" data-en="+16.4 pp" data-ko="+16.4 pp">+16.4 pp</td></tr>
+        <tr><td data-en="Binary / install footprint" data-ko="바이너리 / 설치 용량">Binary / install footprint</td><td class="num">953 MB</td><td class="num" data-en="~1.7–1.8 MB native (~0.8–0.99 MB WASM)" data-ko="네이티브 약 1.7–1.8 MB (WASM 약 0.8–0.99 MB)">~1.7–1.8 MB native (~0.8–0.99 MB WASM)</td><td class="num" data-en="~530× smaller" data-ko="약 530배 작음">~530× smaller</td></tr>
+        <tr><td data-en="Peak memory RSS" data-ko="피크 메모리 RSS">Peak memory RSS</td><td class="num">223 MB</td><td class="num">~6–14 MB</td><td class="num" data-en="~16–36× less RAM" data-ko="약 16–36배 적은 RAM">~16–36× less RAM</td></tr>
+        <tr><td data-en="MCP tools" data-ko="MCP 도구">MCP tools</td><td class="num">—</td><td class="num" data-en="4 tools (eval, inspect, tx, export) · 900 o200k-token schema budget" data-ko="4개 도구 (eval, inspect, tx, export) · 900 o200k 토큰 스키마 예산">4 tools (eval, inspect, tx, export) · 900 o200k-token schema budget</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+    <p class="small" data-en="These numbers are the project's own claims from its README. They are not independently verified." data-ko="이 숫자는 프로젝트 README의 자체 주장입니다. 독립적으로 검증된 것이 아닙니다.">These numbers are the project's own claims from its README. They are not independently verified.</p>
+    <h3 style="margin-top:26px;" data-en="Completion tokens for the same 12-model task" data-ko="같은 12개 모델 작업에 쓴 토큰">Completion tokens for the same 12-model task</h3>
+    <div class="bars" role="img" aria-label="Completion tokens: Blender 294,661 vs Forma 84,551">
+      <div class="bar-row">
+        <span>Blender 5.3</span>
+        <div class="bar-track"><div class="bar" style="width:100%"></div></div>
+        <span class="val">294,661</span>
+      </div>
+      <div class="bar-row">
+        <span>Forma</span>
+        <div class="bar-track"><div class="bar forma" style="width:28.7%"></div></div>
+        <span class="val">84,551</span>
+      </div>
+    </div>
+    <p class="small" data-en="3.49× fewer tokens — 84,551 is 28.7% of 294,661. Source: wrong-nebula/forma README." data-ko="3.49배 적은 토큰 — 84,551은 294,661의 28.7%입니다. 출처: wrong-nebula/forma README.">3.49× fewer tokens — 84,551 is 28.7% of 294,661. Source: wrong-nebula/forma README.</p>
+  </div>
+</section>
+<section id="assembler">
+  <div class="wrap">
+    <div class="kicker" data-en="Section 2" data-ko="섹션 2">Section 2</div>
+    <h2 data-en="Build it like blocks" data-ko="블록처럼 조립하기">Build it like blocks</h2>
+    <p data-en="Pick a preset, or write a pipe. The model below is built with real boolean subtraction in your browser — the holes are actual holes, not textures. Drag to orbit, scroll to zoom." data-ko="프리셋을 고르거나 파이프를 직접 쓰세요. 아래 모델은 브라우저에서 실제 불리언 차감으로 만듭니다. 구멍은 텍스처가 아니라 진짜 구멍입니다. 드래그하면 회전하고, 스크롤하면 확대됩니다.">Pick a preset, or write a pipe. The model below is built with real boolean subtraction in your browser — the holes are actual holes, not textures. Drag to orbit, scroll to zoom.</p>
+    <div>
+      <button id="preset-flange" class="btn active" type="button">Flange</button>
+      <button id="preset-bracket" class="btn" type="button">Bracket</button>
+      <button id="preset-playground" class="btn" type="button">Playground</button>
+    </div>
+    <div class="lab">
+      <div>
+        <div id="viewer">
+          <div id="webgl-error" data-en="The 3D view needs WebGL, which this browser blocked. The lint panel still works — it is computed from the model parameters, not from the mesh." data-ko="3D 보기는 WebGL이 필요하지만 이 브라우저에서 차단했습니다. 검사 패널은 메쉬가 아니라 모델 파라미터에서 계산하므로 계속 동작합니다.">The 3D view needs WebGL, which this browser blocked. The lint panel still works — it is computed from the model parameters, not from the mesh.</div>
+        </div>
+        <div class="viewer-foot">
+          <span id="mesh-stats">Triangles: — · Built in — ms</span>
+          <span data-en="Drag to orbit · Scroll to zoom" data-ko="드래그하면 회전 · 스크롤하면 확대">Drag to orbit · Scroll to zoom</span>
+        </div>
+      </div>
+      <div>
+        <div class="field">
+          <label for="pipe" data-en="Pipe script" data-ko="파이프 스크립트">Pipe script</label>
+          <textarea id="pipe" spellcheck="false"></textarea>
+          <div style="margin-top:8px;">
+            <button id="run-pipe" class="btn primary" type="button" data-en="Run" data-ko="실행">Run</button>
+          </div>
+          <div id="pipe-error" role="alert"></div>
+          <p class="small" style="margin-top:10px;" data-en="Supports box(w, d, t) · bevel(r) · cut(cyl(r, h)) · cut(..., at=[(x, y), ...]). mat(...) and section(...) are accepted and ignored. The editor builds single-plate models; Bracket uses two plates, so it is preset-only." data-ko="box(너비, 깊이, 두께) · bevel(반지름) · cut(cyl(반지름, 높이)) · cut(..., at=[(x, y), ...])을 지원합니다. mat(...)과 section(...)은 받아들이고 무시합니다. 편집기는 한 장짜리 판 모델만 만듭니다. 브래킷은 두 장짜리라 프리셋으로만 쓸 수 있습니다.">Supports box(w, d, t) · bevel(r) · cut(cyl(r, h)) · cut(..., at=[(x, y), ...]). mat(...) and section(...) are accepted and ignored. The editor builds single-plate models; Bracket uses two plates, so it is preset-only.</p>
+        </div>
+        <div id="sliders" style="display:none;">
+          <div class="field">
+            <label for="hole2-dia"><span data-en="Hole 2 diameter" data-ko="구멍 2 지름">Hole 2 diameter</span><output id="hole2-dia-val">0.60</output></label>
+            <input id="hole2-dia" type="range" min="0.2" max="1.2" step="0.05" value="0.6">
+          </div>
+          <div class="field">
+            <label for="hole2-x"><span data-en="Hole 2 · X position" data-ko="구멍 2 · X 위치">Hole 2 · X position</span><output id="hole2-x-val">1.20</output></label>
+            <input id="hole2-x" type="range" min="-1.8" max="1.8" step="0.05" value="1.2">
+          </div>
+          <div class="field">
+            <label for="hole2-y"><span data-en="Hole 2 · Y position" data-ko="구멍 2 · Y 위치">Hole 2 · Y position</span><output id="hole2-y-val">0.40</output></label>
+            <input id="hole2-y" type="range" min="-0.8" max="0.8" step="0.05" value="0.4">
+          </div>
+          <p class="small" data-en="Push a hole to the edge to break the wall, or into the other hole to make them intersect — the lint panel will catch it." data-ko="구멍을 모서리까지 밀면 벽이 깨지고, 다른 구멍 쪽으로 밀면 겹칩니다. 검사 패널이 잡아냅니다.">Push a hole to the edge to break the wall, or into the other hole to make them intersect — the lint panel will catch it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lint">
+  <div class="wrap">
+    <div class="kicker" data-en="Section 3" data-ko="섹션 3">Section 3</div>
+    <h2 data-en="Live lint" data-ko="실시간 검사">Live lint</h2>
+    <p data-en="Recomputed from the model parameters on every rebuild — never hardcoded. Thresholds: wall thickness ≥ 0.20 · contact ≤ 0.01 · near gap ≤ 0.30." data-ko="매번 다시 빌드할 때마다 모델 파라미터에서 다시 계산합니다. 고정된 결과가 아닙니다. 기준: 벽 두께 ≥ 0.20 · 접촉 ≤ 0.01 · 근접 간격 ≤ 0.30.">Recomputed from the model parameters on every rebuild — never hardcoded. Thresholds: wall thickness ≥ 0.20 · contact ≤ 0.01 · near gap ≤ 0.30.</p>
+    <div id="lint-panel">
+      <div class="lint-item">
+        <h3><span data-en="Overall" data-ko="종합">Overall</span> <span id="lint-overall" class="pill info">—</span></h3>
+        <div class="lint-line"><span data-en="Minimum wall thickness" data-ko="최소 벽 두께">Minimum wall thickness</span><span class="v" id="lint-wall">—</span></div>
+        <div class="lint-line"><span data-en="Worst hole (hole-to-edge distance)" data-ko="가장 얇은 구멍 (구멍–모서리 거리)">Worst hole (hole-to-edge distance)</span><span class="v" id="lint-worst">—</span></div>
+      </div>
+      <div class="lint-item">
+        <h3 data-en="Hole pairs — contact graph" data-ko="구멍 쌍 — 접촉 그래프">Hole pairs — contact graph</h3>
+        <div id="lint-pairs"><span class="muted">—</span></div>
+      </div>
+      <p class="small" data-en="Computed from the model parameters (analytic), not from the mesh. Classes: INTERSECTING (holes overlap), CONTACT (touching), NEAR_GAP (close but separate), DISJOINT (clearly apart)." data-ko="메시가 아니라 모델 파라미터에서 해석적으로 계산한 값입니다. 분류: INTERSECTING(구멍 겹침), CONTACT(맞닿음), NEAR_GAP(가깝지만 분리), DISJOINT(충분히 떨어짐).">Computed from the model parameters (analytic), not from the mesh. Classes: INTERSECTING (holes overlap), CONTACT (touching), NEAR_GAP (close but separate), DISJOINT (clearly apart).</p>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="kicker" data-en="Section 4" data-ko="섹션 4">Section 4</div>
+    <h2 data-en="What this demo is — and isn't" data-ko="이 데모가 보여주는 것 — 그리고 아닌 것">What this demo is — and isn't</h2>
+    <div class="cols">
+      <div>
+        <h3 data-en="This demo is" data-ko="이 데모가 보여주는 것">This demo is</h3>
+        <ul class="tight">
+          <li data-en="A simulation of the idea: block assembly with box / bevel / cut." data-ko="아이디어의 시뮬레이션입니다. box / bevel / cut 블록 조립.">A simulation of the idea: block assembly with box / bevel / cut.</li>
+          <li data-en="Real boolean subtraction in the browser (three-bvh-csg) — the holes are actual holes." data-ko="브라우저에서 실제 불리언 차감(three-bvh-csg)으로 만듭니다. 구멍은 진짜 구멍입니다.">Real boolean subtraction in the browser (three-bvh-csg) — the holes are actual holes.</li>
+          <li data-en="Lint checks computed from your parameters: wall thickness, hole spacing, contact classes." data-ko="파라미터에서 계산하는 검사: 벽 두께, 구멍 간격, 접촉 분류.">Lint checks computed from your parameters: wall thickness, hole spacing, contact classes.</li>
+          <li data-en="The comparison numbers as the project reports them." data-ko="프로젝트가 보고한 그대로의 비교 숫자.">The comparison numbers as the project reports them.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 data-en="This demo isn't" data-ko="이 데모가 아닌 것">This demo isn't</h3>
+        <ul class="tight">
+          <li data-en="The real Forma engine — no Rust kernel, no Forma-Pipe runtime, no MCP server here." data-ko="실제 Forma 엔진이 아닙니다. Rust 커널도, Forma-Pipe 런타임도, MCP 서버도 없습니다.">The real Forma engine — no Rust kernel, no Forma-Pipe runtime, no MCP server here.</li>
+          <li data-en="No .glb / .stl export in this page." data-ko="이 페이지에서 .glb / .stl 내보내기는 없습니다.">No .glb / .stl export in this page.</li>
+          <li data-en="The benchmarks are the project's own README claims, not independently verified." data-ko="벤치마크 숫자는 프로젝트 README의 자체 주장이며, 독립 검증되지 않았습니다.">The benchmarks are the project's own README claims, not independently verified.</li>
+          <li data-en="The pipe language here is a small subset of Forma-Pipe." data-ko="여기의 파이프 언어는 Forma-Pipe의 작은 부분집합입니다.">The pipe language here is a small subset of Forma-Pipe.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:22px;"><span data-en="Real project:" data-ko="실제 프로젝트:">Real project:</span> <a href="https://github.com/wrong-nebula/forma">github.com/wrong-nebula/forma</a></p>
+    <p class="small" data-en="Forma is a pure-Rust headless 3D modeling engine for AI agents (CLI + MCP server + WASM). Repository created Dec 2, 2026; 8,861 stars, 719 forks, GPL-3.0 — as read on Dec 5, 2026." data-ko="Forma는 AI 에이전트를 위한 순수 Rust 헤드리스 3D 모델링 엔진입니다(CLI + MCP 서버 + WASM). 레포 생성일 2026-12-02, 스타 8,861, 포크 719, GPL-3.0 — 2026-12-05 확인 기준.">Forma is a pure-Rust headless 3D modeling engine for AI agents (CLI + MCP server + WASM). Repository created Dec 2, 2026; 8,861 stars, 719 forks, GPL-3.0 — as read on Dec 5, 2026.</p>
+  </div>
+</section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <p class="small" data-en="Concept demo. Forma is an independent open-source project (GPL-3.0) by wrong-nebula; this page is not affiliated with it." data-ko="개념 데모입니다. Forma는 wrong-nebula의 독립 오픈소스 프로젝트(GPL-3.0)이며, 이 페이지는 제휴 관계가 없습니다.">Concept demo. Forma is an independent open-source project (GPL-3.0) by wrong-nebula; this page is not affiliated with it.</p>
+  </div>
+</footer>
+<button id="to-top" type="button" data-en="Back to top" data-ko="맨 위로">Back to top</button>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Brush, Evaluator, SUBTRACTION, ADDITION } from 'three-bvh-csg';
+
+/* ---------------- i18n ---------------- */
+const STR = {
+  en: {
+    stats: 'Triangles: {tris} · Built in {ms} ms',
+    'no-holes': 'No holes — nothing to check',
+    'no-pairs': 'Fewer than two holes — no pairs to classify.',
+    'pair-label': 'Hole {a} – Hole {b} · plate {plate}',
+    'bracket-note': '# Bracket — two plates joined, holes through the base and the upright.\n# The pipe editor builds single-plate models, so Bracket is preset-only.\n# (Base 3 x 2 x 0.3 with 2 holes; upright 0.3 x 2 x 1.5 with 2 holes.)',
+    'err-empty': 'Empty script — write a pipe like: box(4, 2, 0.4) | cut(cyl(0.5, 1))',
+    'err-unbalanced': 'Mismatched parentheses or brackets — check that every ( and [ has a closing partner.',
+    'err-not-call': "Could not read '{detail}' as an operation — use the form name(...) like box(4, 2, 0.4).",
+    'err-trailing': "Unexpected text after ')': '{detail}'.",
+    'err-unknown-op': "Unknown operation '{detail}' — this demo supports box, bevel, cut, cyl, mat, section, units.",
+    'err-no-box': "'{detail}' needs a box(...) first — start the pipe with box(width, depth, thickness).",
+    'err-box-args': 'box(...) needs 3 positive numbers: box(width, depth, thickness).',
+    'err-bad-number': "Could not read a number in '{detail}'.",
+    'err-cut-needs-cyl': 'cut(...) needs a cylinder: cut(cyl(radius, height)).',
+    'err-bad-at': 'at=[...] needs positions like (x, y) — example: at=[(1.4, 0.5), (-1.4, 0.5)].',
+    'err-bevel-too-big': 'bevel radius must be smaller than half the smallest plate dimension.',
+    'err-two-box': 'Only one box(...) per script in this demo.'
+  },
+  ko: {
+    stats: '삼각형: {tris}개 · 빌드 {ms} ms',
+    'no-holes': '구멍이 없습니다 — 검사할 것이 없습니다',
+    'no-pairs': '구멍이 두 개 미만이라 비교할 쌍이 없습니다.',
+    'pair-label': '구멍 {a} – 구멍 {b} · 판 {plate}',
+    'bracket-note': '# 브래킷 — 두 장의 판을 합치고, 밑판과 세운 판에 구멍을 뚫은 모델입니다.\n# 파이프 편집기는 한 장짜리 판 모델만 만들 수 있어 브래킷은 프리셋으로만 쓸 수 있습니다.\n# (밑판 3 x 2 x 0.3에 구멍 2개, 세운 판 0.3 x 2 x 1.5에 구멍 2개.)',
+    'err-empty': '빈 스크립트입니다. 예: box(4, 2, 0.4) | cut(cyl(0.5, 1)) 와 같이 작성하세요.',
+    'err-unbalanced': '괄호가 맞지 않습니다. ( 와 [ 가 닫히는지 확인하세요.',
+    'err-not-call': "'{detail}'을 연산으로 읽을 수 없습니다. box(4, 2, 0.4) 같은 형태로 쓰세요.",
+    'err-trailing': "')' 뒤에 예상치 못한 내용이 있습니다: '{detail}'.",
+    'err-unknown-op': "'{detail}'은 이 데모에서 지원하지 않는 연산입니다. box, bevel, cut, cyl, mat, section, units를 쓸 수 있습니다.",
+    'err-no-box': "'{detail}'을 쓰려면 먼저 box(...)가 필요합니다. box(너비, 깊이, 두께)로 시작하세요.",
+    'err-box-args': 'box(...)에는 양수 3개가 필요합니다: box(너비, 깊이, 두께).',
+    'err-bad-number': "'{detail}'에서 숫자를 읽을 수 없습니다.",
+    'err-cut-needs-cyl': 'cut(...)에는 원기둥이 필요합니다: cut(cyl(반지름, 높이)).',
+    'err-bad-at': "at=[...]에는 (x, y) 형태의 위치가 필요합니다. 예: at=[(1.4, 0.5), (-1.4, 0.5)].",
+    'err-bevel-too-big': 'bevel 반지름은 판의 가장 작은 치수 절반보다 작아야 합니다.',
+    'err-two-box': '이 데모의 스크립트에는 box(...)를 하나만 쓸 수 있습니다.'
+  }
+};
+let lang = 'en';
+function t(key, vars) {
+  let s = (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+  if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+function applyLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-en]').forEach((el) => {
+    if (el.hasAttribute('data-en-html')) el.innerHTML = el.dataset[l + 'Html'];
+    else el.textContent = el.dataset[l];
+  });
+  const btn = document.getElementById('lang-toggle');
+  btn.textContent = l === 'en' ? '한국어' : 'English';
+  btn.setAttribute('aria-pressed', l === 'ko' ? 'true' : 'false');
+  if (currentPreset === 'bracket') document.getElementById('pipe').value = t('bracket-note');
+  if (lastSpec) { renderLint(lintSpec(lastSpec)); renderStats(); }
+}
+
+/* ---------------- model spec ----------------
+   plate: { fw, fh, t, bevel, axis: 'z'|'x', pos: [x,y,z] }
+     axis 'z': face plane is XY, thickness along Z.
+     axis 'x': face plane is YZ, thickness along X.
+   hole: { plate, u, v, r } — (u,v) in the plate's local face coords. */
+const WALL_MIN = 0.20;
+const CONTACT_EPS = 0.01;
+const NEAR_GAP = 0.30;
+
+const FLANGE_SCRIPT = [
+  'flange = box(4, 2, 0.4)',
+  '  | mat("brushed_steel", color=(0.55, 0.68, 0.85), metallic=0.9, roughness=0.25)',
+  '  | bevel(0.06)',
+  '  | cut(cyl(0.5, 1))',
+  '  | cut(cyl(0.25, 1), at=[(-1.4,-0.5), (-1.4,0.5), (1.4,-0.5), (1.4,0.5)])',
+  'section(flange, 0.0)'
+].join('\n');
+
+const BRACKET_SPEC = {
+  plates: [
+    { fw: 3, fh: 2, t: 0.3, bevel: 0.04, axis: 'z', pos: [0, 0, 0.15] },
+    { fw: 2, fh: 1.5, t: 0.3, bevel: 0.02, axis: 'x', pos: [-1.35, 0, 1.0] }
+  ],
+  holes: [
+    { plate: 0, u: 1.0, v: 0.5, r: 0.15 },
+    { plate: 0, u: 1.0, v: -0.5, r: 0.15 },
+    { plate: 1, u: 0.5, v: 0.2, r: 0.2 },
+    { plate: 1, u: -0.5, v: 0.2, r: 0.2 }
+  ]
+};
+
+let playground = { dia: 0.6, x: 1.2, y: 0.4 };
+function playgroundScript() {
+  return [
+    'playground = box(4, 2, 0.4)',
+    '  | bevel(0.04)',
+    '  | cut(cyl(0.4, 1))',
+    '  | cut(cyl(' + (playground.dia / 2).toFixed(2) + ', 1), at=[(' + playground.x.toFixed(2) + ', ' + playground.y.toFixed(2) + ')])'
+  ].join('\n');
+}
+function playgroundSpec() {
+  return {
+    plates: [{ fw: 4, fh: 2, t: 0.4, bevel: 0.04, axis: 'z', pos: [0, 0, 0] }],
+    holes: [
+      { plate: 0, u: 0, v: 0, r: 0.4 },
+      { plate: 0, u: playground.x, v: playground.y, r: playground.dia / 2 }
+    ]
+  };
+}
+
+/* ---------------- pipe parser (small subset) ---------------- */
+function splitTopLevel(s, sep) {
+  const parts = [];
+  let dp = 0, db = 0, inStr = null, cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) { cur += ch; if (ch === inStr) inStr = null; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; cur += ch; continue; }
+    if (ch === '(') dp++;
+    if (ch === ')') dp--;
+    if (ch === '[') db++;
+    if (ch === ']') db--;
+    if (dp < 0 || db < 0) return { error: 'unbalanced' };
+    if (ch === sep && dp === 0 && db === 0) { parts.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  if (inStr || dp !== 0 || db !== 0) return { error: 'unbalanced' };
+  parts.push(cur);
+  return { parts };
+}
+function parseCall(term) {
+  const m = term.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+  if (!m) return null;
+  const name = m[1];
+  let depth = 0, inStr = null, end = -1;
+  for (let i = m[0].length - 1; i < term.length; i++) {
+    const ch = term[i];
+    if (inStr) { if (ch === inStr) inStr = null; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; continue; }
+    if (ch === '(') depth++;
+    if (ch === ')') { depth--; if (depth === 0) { end = i; break; } }
+  }
+  if (end === -1) return { error: 'unbalanced' };
+  const rest = term.slice(end + 1).trim();
+  if (rest !== '') return { error: 'trailing', detail: rest };
+  return { name, argsStr: term.slice(m[0].length, end) };
+}
+function parseNums(argsStr) {
+  if (!argsStr.trim()) return { values: [] };
+  const split = splitTopLevel(argsStr, ',');
+  if (split.error) return { error: split.error };
+  const values = [];
+  for (const a of split.parts) {
+    const n = Number(a.trim());
+    if (!Number.isFinite(n)) return { error: 'bad-number', detail: a.trim() };
+    values.push(n);
+  }
+  return { values };
+}
+function parseAtList(bracketStr) {
+  const inner = bracketStr.slice(1, -1).trim();
+  if (!inner) return { positions: [] };
+  const split = splitTopLevel(inner, ',');
+  if (split.error) return { error: split.error };
+  const positions = [];
+  for (const item of split.parts) {
+    const m = item.trim().match(/^\(([^()]*)\)$/);
+    if (!m) return { error: 'bad-at' };
+    const nums = parseNums(m[1]);
+    if (nums.error || nums.values.length < 2) return { error: 'bad-at' };
+    positions.push([nums.values[0], nums.values[1]]);
+  }
+  return { positions };
+}
+function parsePipe(src) {
+  const lines = [];
+  for (let raw of src.split('\n')) {
+    const hash = raw.indexOf('#');
+    if (hash >= 0) raw = raw.slice(0, hash);
+    raw = raw.trim();
+    if (raw) lines.push(raw);
+  }
+  if (!lines.length) return { error: 'empty' };
+  const stmts = [];
+  for (const line of lines) {
+    if (line.startsWith('|') && stmts.length) stmts[stmts.length - 1] += ' ' + line;
+    else stmts.push(line);
+  }
+  let spec = null;
+  let first = true;
+  for (const stmt of stmts) {
+    const split = splitTopLevel(stmt, '|');
+    if (split.error) return { error: split.error };
+    for (let term of split.parts) {
+      term = term.trim();
+      if (!term) continue;
+      if (first) {
+        const am = term.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/s);
+        if (am) term = am[2].trim();
+        first = false;
+      }
+      const call = parseCall(term);
+      if (!call) return { error: 'not-call', detail: term };
+      if (call.error) return { error: call.error, detail: call.detail || term };
+      const name = call.name;
+      if (name === 'mat' || name === 'section' || name === 'units') continue;
+      if (name === 'box') {
+        if (spec) return { error: 'two-box' };
+        const nums = parseNums(call.argsStr);
+        if (nums.error) return nums;
+        if (nums.values.length !== 3 || nums.values.some((v) => !(v > 0))) return { error: 'box-args' };
+        spec = { plates: [{ fw: nums.values[0], fh: nums.values[1], t: nums.values[2], bevel: 0, axis: 'z', pos: [0, 0, 0] }], holes: [] };
+        continue;
+      }
+      if (!spec) return { error: 'no-box', detail: name };
+      if (name === 'bevel') {
+        const nums = parseNums(call.argsStr);
+        if (nums.error) return nums;
+        if (nums.values.length !== 1 || !(nums.values[0] >= 0)) return { error: 'bad-number', detail: call.argsStr };
+        spec.plates[0].bevel = nums.values[0];
+        continue;
+      }
+      if (name === 'cut') {
+        const args = splitTopLevel(call.argsStr, ',');
+        if (args.error) return { error: args.error };
+        const inner = parseCall(args.parts[0].trim());
+        if (!inner || inner.error || inner.name !== 'cyl') return { error: 'cut-needs-cyl' };
+        const nums = parseNums(inner.argsStr);
+        if (nums.error) return nums;
+        if (nums.values.length !== 2 || nums.values.some((v) => !(v > 0))) return { error: 'bad-number', detail: inner.argsStr };
+        const r = nums.values[0];
+        let positions = [[0, 0]];
+        if (args.parts.length > 1) {
+          const atPart = args.parts.slice(1).join(',').trim();
+          const atm = atPart.match(/^at\s*=\s*(\[.*\])$/s);
+          if (!atm) return { error: 'bad-at' };
+          const list = parseAtList(atm[1]);
+          if (list.error) return list;
+          positions = list.positions;
+        }
+        for (const pos of positions) spec.holes.push({ plate: 0, u: pos[0], v: pos[1], r });
+        continue;
+      }
+      return { error: 'unknown-op', detail: name };
+    }
+  }
+  if (!spec) return { error: 'empty' };
+  const p = spec.plates[0];
+  if (p.bevel >= Math.min(p.t, p.fw, p.fh) / 2) return { error: 'bevel-too-big' };
+  return { spec };
+}
+
+/* ---------------- lint (analytic, from parameters) ---------------- */
+function lintSpec(spec) {
+  let minWall = Infinity;
+  let worstHole = null;
+  const pairResults = [];
+  spec.plates.forEach((p, pi) => {
+    const holes = spec.holes.filter((h) => h.plate === pi);
+    for (const h of holes) {
+      const e = Math.min(
+        h.u + p.fw / 2 - h.r, p.fw / 2 - h.u - h.r,
+        h.v + p.fh / 2 - h.r, p.fh / 2 - h.v - h.r
+      );
+      if (e < minWall) { minWall = e; worstHole = { plate: pi, u: h.u, v: h.v, r: h.r, edge: e }; }
+    }
+    for (let i = 0; i < holes.length; i++) {
+      for (let j = i + 1; j < holes.length; j++) {
+        const a = holes[i], b = holes[j];
+        const gap = Math.hypot(a.u - b.u, a.v - b.v) - (a.r + b.r);
+        const cls = gap < -0.005 ? 'INTERSECTING'
+          : Math.abs(gap) <= CONTACT_EPS ? 'CONTACT'
+          : gap <= NEAR_GAP ? 'NEAR_GAP' : 'DISJOINT';
+        pairResults.push({ plate: pi, a: i, b: j, gap, cls });
+      }
+    }
+  });
+  const intersecting = pairResults.some((p) => p.cls === 'INTERSECTING');
+  const ok = (minWall === Infinity || minWall >= WALL_MIN) && !intersecting;
+  return { minWall, worstHole, pairResults, ok, intersecting };
+}
+
+/* ---------------- 3D build (real CSG in the browser) ---------------- */
+const evaluator = new Evaluator();
+evaluator.attributes = ['position', 'normal'];
+let renderer = null, scene = null, camera = null, controls = null, currentMesh = null;
+let lastSpec = null, lastTris = 0, lastMs = 0;
+
+function buildModel(spec) {
+  let solid = null;
+  for (const p of spec.plates) {
+    const r = Math.min(p.bevel || 0, (p.t / 2) * 0.9, (p.fw / 2) * 0.9, (p.fh / 2) * 0.9);
+    let geo;
+    if (r > 0.001) {
+      geo = p.axis === 'z'
+        ? new RoundedBoxGeometry(p.fw, p.fh, p.t, 3, r)
+        : new RoundedBoxGeometry(p.t, p.fw, p.fh, 3, r);
+    } else {
+      geo = p.axis === 'z'
+        ? new THREE.BoxGeometry(p.fw, p.fh, p.t)
+        : new THREE.BoxGeometry(p.t, p.fw, p.fh);
+    }
+    const brush = new Brush(geo);
+    brush.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    brush.updateMatrixWorld();
+    solid = solid ? evaluator.evaluate(solid, brush, ADDITION) : brush;
+  }
+  for (const h of spec.holes) {
+    const p = spec.plates[h.plate];
+    const cg = new THREE.CylinderGeometry(h.r, h.r, p.t + 0.6, 40);
+    if (p.axis === 'z') cg.rotateX(Math.PI / 2);
+    else cg.rotateZ(Math.PI / 2);
+    const cut = new Brush(cg);
+    if (p.axis === 'z') cut.position.set(p.pos[0] + h.u, p.pos[1] + h.v, p.pos[2]);
+    else cut.position.set(p.pos[0], p.pos[1] + h.u, p.pos[2] + h.v);
+    cut.updateMatrixWorld();
+    solid = evaluator.evaluate(solid, cut, SUBTRACTION);
+  }
+  return solid;
+}
+
+function initViewer() {
+  const el = document.getElementById('viewer');
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (e) {
+    renderer = null;
+  }
+  if (!renderer) {
+    document.getElementById('webgl-error').style.display = 'block';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(el.clientWidth, el.clientHeight);
+  el.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xfafafa);
+  camera = new THREE.PerspectiveCamera(45, el.clientWidth / el.clientHeight, 0.1, 100);
+  camera.position.set(4.4, -4.8, 3.6);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0, 0.2);
+  controls.enableDamping = true;
+  controls.update();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdcdcdc, 1.1));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+  dir.position.set(4, -3, 6);
+  scene.add(dir);
+  const grid = new THREE.GridHelper(8, 16, 0xcccccc, 0xe6e6e6);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.z = -0.22;
+  scene.add(grid);
+  window.addEventListener('resize', () => {
+    const w = el.clientWidth, h = el.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+  const loop = () => {
+    requestAnimationFrame(loop);
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  };
+  loop();
+}
+
+function renderStats() {
+  document.getElementById('mesh-stats').textContent =
+    t('stats', { tris: lastTris.toLocaleString('en-US'), ms: lastMs.toFixed(0) });
+}
+
+function renderLint(L) {
+  const overall = document.getElementById('lint-overall');
+  overall.textContent = L.ok ? 'PASS' : 'FAIL';
+  overall.className = 'pill ' + (L.ok ? 'pass' : 'fail');
+  const wallEl = document.getElementById('lint-wall');
+  if (!isFinite(L.minWall)) {
+    wallEl.textContent = t('no-holes');
+    wallEl.className = 'v';
+  } else {
+    wallEl.innerHTML = '<span class="' + (L.minWall >= WALL_MIN ? 'ok-text' : 'fail-text') + '">' +
+      L.minWall.toFixed(2) + '</span> / ≥ 0.20';
+    wallEl.className = 'v';
+  }
+  const worstEl = document.getElementById('lint-worst');
+  if (!L.worstHole) {
+    worstEl.textContent = '—';
+  } else {
+    const w = L.worstHole;
+    worstEl.textContent = '(' + w.u.toFixed(2) + ', ' + w.v.toFixed(2) + ') r=' + w.r.toFixed(2) + ' → ' + w.edge.toFixed(2);
+  }
+  const pairsEl = document.getElementById('lint-pairs');
+  if (!L.pairResults.length) {
+    pairsEl.innerHTML = '<span class="muted">' + t('no-pairs') + '</span>';
+  } else {
+    pairsEl.innerHTML = L.pairResults.map((p) => {
+      const pill = p.cls === 'INTERSECTING' ? 'fail' : p.cls === 'DISJOINT' ? 'info' : 'warn';
+      return '<div class="lint-line"><span>' + t('pair-label', { a: p.a + 1, b: p.b + 1, plate: p.plate + 1 }) +
+        '</span><span class="v"><span class="pill ' + pill + '">' + p.cls + '</span> &nbsp;' + p.gap.toFixed(2) + '</span></div>';
+    }).join('');
+  }
+}
+
+function buildAndShow(spec) {
+  const t0 = performance.now();
+  const solid = buildModel(spec);
+  const ms = performance.now() - t0;
+  const tris = (solid.geometry.attributes.position.count / 3) | 0;
+  lastSpec = spec;
+  lastTris = tris;
+  lastMs = ms;
+  if (renderer && scene) {
+    if (currentMesh) {
+      scene.remove(currentMesh);
+      currentMesh.geometry.dispose();
+      currentMesh.material.dispose();
+    }
+    const mesh = new THREE.Mesh(
+      solid.geometry,
+      new THREE.MeshStandardMaterial({ color: 0xc7ccd1, metalness: 0.2, roughness: 0.5 })
+    );
+    scene.add(mesh);
+    currentMesh = mesh;
+  }
+  renderStats();
+  const L = lintSpec(spec);
+  renderLint(L);
+  window.__forma = { triangles: tris, ms, lint: L, spec };
+  window.__formaReady = true;
+}
+
+/* ---------------- UI wiring (addEventListener only) ---------------- */
+let currentPreset = 'flange';
+
+function showPipeError(code, detail) {
+  const el = document.getElementById('pipe-error');
+  el.textContent = t('err-' + code, { detail: detail || '' });
+  el.style.display = 'block';
+}
+function hidePipeError() {
+  const el = document.getElementById('pipe-error');
+  el.style.display = 'none';
+  el.textContent = '';
+}
+
+function runPipe() {
+  const src = document.getElementById('pipe').value;
+  const res = parsePipe(src);
+  if (res.error) { showPipeError(res.error, res.detail); return; }
+  hidePipeError();
+  if (currentPreset === 'playground' && res.spec.holes.length >= 2) {
+    const h2 = res.spec.holes[1];
+    playground = { dia: h2.r * 2, x: h2.u, y: h2.v };
+    syncSliders();
+  }
+  buildAndShow(res.spec);
+}
+
+function applyPreset(name) {
+  currentPreset = name;
+  ['flange', 'bracket', 'playground'].forEach((n) => {
+    document.getElementById('preset-' + n).classList.toggle('active', n === name);
+  });
+  document.getElementById('sliders').style.display = name === 'playground' ? 'block' : 'none';
+  hidePipeError();
+  if (name === 'flange') {
+    document.getElementById('pipe').value = FLANGE_SCRIPT;
+    runPipe();
+  } else if (name === 'bracket') {
+    document.getElementById('pipe').value = t('bracket-note');
+    buildAndShow(BRACKET_SPEC);
+  } else {
+    document.getElementById('pipe').value = playgroundScript();
+    buildAndShow(playgroundSpec());
+  }
+}
+
+function syncSliders() {
+  const map = [['hole2-dia', 'dia', 'hole2-dia-val'], ['hole2-x', 'x', 'hole2-x-val'], ['hole2-y', 'y', 'hole2-y-val']];
+  for (const [id, key, outId] of map) {
+    document.getElementById(id).value = String(playground[key]);
+    document.getElementById(outId).textContent = playground[key].toFixed(2);
+  }
+}
+
+function bindSlider(id, outId, key) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    playground[key] = parseFloat(el.value);
+    document.getElementById(outId).textContent = parseFloat(el.value).toFixed(2);
+    document.getElementById('pipe').value = playgroundScript();
+    hidePipeError();
+    buildAndShow(playgroundSpec());
+  });
+}
+
+document.getElementById('preset-flange').addEventListener('click', () => applyPreset('flange'));
+document.getElementById('preset-bracket').addEventListener('click', () => applyPreset('bracket'));
+document.getElementById('preset-playground').addEventListener('click', () => applyPreset('playground'));
+document.getElementById('run-pipe').addEventListener('click', runPipe);
+bindSlider('hole2-dia', 'hole2-dia-val', 'dia');
+bindSlider('hole2-x', 'hole2-x-val', 'x');
+bindSlider('hole2-y', 'hole2-y-val', 'y');
+document.getElementById('lang-toggle').addEventListener('click', () => applyLang(lang === 'en' ? 'ko' : 'en'));
+
+const toTop = document.getElementById('to-top');
+window.addEventListener('scroll', () => {
+  toTop.classList.toggle('show', window.scrollY > 400);
+});
+toTop.addEventListener('click', () => window.scrollTo(0, 0));
+
+initViewer();
+applyPreset('flange');
+</script>
+</body>
+</html>
